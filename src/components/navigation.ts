@@ -42,6 +42,8 @@ export type NavTab = {
   exact?: boolean;
   /** Shown only to developers (who otherwise count as super admins). */
   developerOnly?: boolean;
+  /** Hidden from managers (super-admin access without audit logs). */
+  hideForManager?: boolean;
 };
 
 export type NavGroup = {
@@ -217,6 +219,7 @@ export const navGroups: readonly NavGroup[] = [
         label: "Audit logs",
         icon: ScrollText,
         roles: SUPER_ADMIN,
+        hideForManager: true,
       },
       {
         href: "/support/inbox",
@@ -251,6 +254,7 @@ export function isTabActive(tab: NavTab, pathname: string) {
 export function visibleGroups(
   role: UserRole | undefined,
   isDeveloper = false,
+  isManager = false,
 ): NavGroup[] {
   if (!role) return [];
   return navGroups
@@ -258,7 +262,8 @@ export function visibleGroups(
     .map((group) => ({
       ...group,
       tabs: group.tabs.filter(
-        (tab) => tab.roles.includes(role) && (!tab.developerOnly || isDeveloper),
+        (tab) =>
+          tab.roles.includes(role) && (!tab.developerOnly || isDeveloper) && !(tab.hideForManager && isManager),
       ),
     }))
     .filter((group) => group.tabs.length > 0);

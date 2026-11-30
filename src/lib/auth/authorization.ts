@@ -65,6 +65,15 @@ export async function writeAuditLog(
   if (error) console.error("Audit log write failed:", { action, targetType, targetId, error });
 }
 
+/** Audit logs: super admins and developers, but not managers. */
+export async function requireAuditAccess(): Promise<AuthorizedRequest> {
+  const authorization = await requireRoles(["super_admin"]);
+  if (authorization.response) return authorization;
+  if (authorization.profile.is_manager)
+    return { response: NextResponse.json({ error: "Managers can't view audit logs" }, { status: 403 }) };
+  return authorization;
+}
+
 /** Developers only (they also count as super admins everywhere else). */
 export async function requireDeveloper(): Promise<AuthorizedRequest> {
   const authorization = await requireRoles(["super_admin"]);

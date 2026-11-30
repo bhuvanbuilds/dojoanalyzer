@@ -171,7 +171,9 @@ export async function GET() {
           }
         : null,
       distribution,
-      recentActivity: (activity.data ?? []).map((entry) => ({
+      // Managers don't see audit logs, so no activity feed either.
+      canViewAudit: !authorization.profile.is_manager,
+      recentActivity: (authorization.profile.is_manager ? [] : (activity.data ?? [])).map((entry) => ({
         actor: entry.actor_user_id
           ? (actorNames.get(entry.actor_user_id) ?? "Administrator")
           : "System",

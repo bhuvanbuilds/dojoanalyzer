@@ -16,7 +16,7 @@ export type UserRole = (typeof USER_ROLES)[number];
  * power (the app treats them as `super_admin` with `is_developer` set) and
  * is the only role that stays in the app while maintenance mode is on.
  */
-export const ASSIGNABLE_ROLES = [...USER_ROLES, "developer"] as const;
+export const ASSIGNABLE_ROLES = [...USER_ROLES, "developer", "manager"] as const;
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
 export type UserProfile = {
@@ -27,6 +27,12 @@ export type UserProfile = {
   student_id: string | null;
   is_developer: boolean;
   /**
+   * A manager: a stored role the app treats as `super_admin` (every
+   * university, imports, users) except audit logs, and who can't grant or
+   * change super admin / developer access.
+   */
+  is_manager: boolean;
+  /**
    * Squads this person is limited to: a mentor's assigned squads (possibly
    * none). null means no squad limit (everyone except mentors).
    */
@@ -35,7 +41,7 @@ export type UserProfile = {
   viewing_as?: ViewAs | null;
 };
 
-type ProfileRow = Omit<UserProfile, "role" | "is_developer" | "squad_ids"> & {
+type ProfileRow = Omit<UserProfile, "role" | "is_developer" | "is_manager" | "squad_ids"> & {
   role: string;
 };
 
@@ -223,7 +229,17 @@ async function loadCurrentUserProfile(
     return {
       status: "authenticated",
       user,
-      profile: { ...profile, role: "super_admin", is_developer: true, squad_ids: null },
+      profile: { ...profile, role: "super_admin", is_developer: true, is_manager: false, squad_ids: null },
+    };
+  }
+
+  if (profile.role === "manager") {
+    if (profile.university_id !== null || profile.student_id !== null)
+      return { status: "invalid_role", user, profile: null };
+    return {
+      status: "authenticated",
+      user,
+      profile: { ...profile, role: "super_admin", is_developer: false, is_manager: true, squad_ids: null },
     };
   }
 
@@ -249,6 +265,7 @@ async function loadCurrentUserProfile(
       ...profile,
       role: profile.role,
       is_developer: false,
+      is_manager: false,
       squad_ids: profile.role === "mentor" ? squads : null,
     },
   };

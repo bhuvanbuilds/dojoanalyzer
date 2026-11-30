@@ -44,7 +44,7 @@ export function presenceOf(user: FilterableUser, now = Date.now()): Presence {
   return "offline";
 }
 
-const ROLE_ORDER = ["developer", "super_admin", "campus_manager", "mentor", "student"];
+const ROLE_ORDER = ["developer", "super_admin", "manager", "campus_manager", "mentor", "student"];
 
 export function activeFilterCount(filters: UserFilterState) {
   return (

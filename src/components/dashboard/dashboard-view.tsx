@@ -1116,6 +1116,8 @@ type PlatformTotals = {
 type PlatformOverview = {
   totals: PlatformTotals;
   thisMonth?: Omit<PlatformTotals, "students">;
+  /** False for managers: the activity feed (audit logs) is hidden. */
+  canViewAudit?: boolean;
   recentActivity: Array<{
     actor: string;
     action: string;
@@ -1221,6 +1223,7 @@ function PlatformPanel() {
         </dl>
       </section>
 
+{overview?.canViewAudit === false ? null : (
       <section className="min-w-0 p-5 sm:p-6">
         <PanelHeading
           title="Recent activity"
@@ -1256,6 +1259,7 @@ function PlatformPanel() {
           </ul>
         )}
       </section>
+      )}
     </div>
   );
 }

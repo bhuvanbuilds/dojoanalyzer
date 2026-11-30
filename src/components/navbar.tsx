@@ -32,8 +32,9 @@ import {
 } from "@/components/navigation";
 import { SectionTabs } from "@/components/section-tabs";
 
-function roleLabel(role: UserProfile["role"], profile?: Pick<UserProfile, "is_developer" | "viewing_as">) {
+function roleLabel(role: UserProfile["role"], profile?: Pick<UserProfile, "is_developer" | "is_manager" | "viewing_as">) {
   if (profile?.is_developer && !profile.viewing_as) return "Developer";
+  if (profile?.is_manager) return "Manager";
   if (role === "super_admin") return "Super Admin";
   if (role === "campus_manager") return "Campus Manager";
   if (role === "mentor") return "Mentor";
@@ -551,7 +552,7 @@ export function NavbarView({
       }
     : null;
   // While viewing as someone, show exactly their navigation.
-  const groups = visibleGroups(profile?.role, Boolean(profile?.is_developer && !profile.viewing_as));
+  const groups = visibleGroups(profile?.role, Boolean(profile?.is_developer && !profile.viewing_as), Boolean(profile?.is_manager));
   const currentGroup = activeGroup(groups, pathname);
   const hasSectionTabs = (currentGroup?.tabs.length ?? 0) > 1;
 

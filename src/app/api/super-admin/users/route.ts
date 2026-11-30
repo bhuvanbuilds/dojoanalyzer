@@ -3,9 +3,13 @@ import type { User } from "@supabase/supabase-js";
 import { requireSuperAdmin, writeAuditLog } from "@/lib/auth/authorization";
 import { ASSIGNABLE_ROLES, type AssignableRole } from "@/lib/auth/profile";
 
-// Super admins and developers are global: no university, no student record.
+// Super admins, developers and managers are global: no university, no student record.
 const isGlobalRole = (role: string | null | undefined) =>
-  role === "super_admin" || role === "developer";
+  role === "super_admin" || role === "developer" || role === "manager";
+// Full admin access. Managers can't grant, change or remove it.
+const isAdminRole = (role: string | null | undefined) => role === "super_admin" || role === "developer";
+const managerLimit = () =>
+  NextResponse.json({ error: "Managers can't grant or change Super Admin or Developer access" }, { status: 403 });
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 async function listAuthUsers() {
@@ -186,12 +190,13 @@ export async function POST(request: Request) {
         {
           error:
             isGlobalRole(role)
-              ? "Super Admin and Developer assignments must not include a university or student record"
+              ? "Super Admin, Developer and Manager assignments must not include a university or student record"
               : "A valid university UUID is required for this role",
         },
         { status: 400 },
       );
     }
+    if (authorization.profile.is_manager && isAdminRole(role)) return managerLimit();
     if (universityId) {
       const { data, error } = await supabaseAdmin
         .from("universities")
@@ -324,6 +329,7 @@ export async function POST(request: Request) {
         .eq("id", authUser.id)
         .maybeSingle();
       if (previousError) throw previousError;
+      if (authorization.profile.is_manager && isAdminRole(previous?.role)) return managerLimit();
       // Never let admin access disappear: no demoting yourself, and always
       // keep at least one super admin.
       if (isGlobalRole(previous?.role) && !isGlobalRole(role)) {
@@ -479,6 +485,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     const role = profile?.role ?? invitation?.role ?? null;
+    if (authorization.profile.is_manager && isAdminRole(role)) return managerLimit();
     const studentId =
       role === "student"
         ? (profile?.student_id ?? invitation?.student_id ?? null)

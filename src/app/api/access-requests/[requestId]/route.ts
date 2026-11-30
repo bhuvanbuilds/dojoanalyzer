@@ -6,7 +6,7 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 import { cleanText } from "@/lib/support";
 
 type Context = { params: Promise<{ requestId: string }> };
-const GRANTABLE = ["student", "mentor", "campus_manager", "super_admin", "developer"] as const;
+const GRANTABLE = ["student", "mentor", "campus_manager", "manager", "super_admin", "developer"] as const;
 type Grantable = (typeof GRANTABLE)[number];
 const FAILED = () =>
   NextResponse.json({ error: "Something went wrong on our side. Please try again." }, { status: 500 });
@@ -72,7 +72,9 @@ export async function PATCH(request: Request, context: Context) {
     if (!GRANTABLE.includes(role)) return NextResponse.json({ error: "Pick a role to grant" }, { status: 400 });
     if (role === "developer" && !authorization.profile.is_developer)
       return NextResponse.json({ error: "Only developers can grant the Developer role" }, { status: 403 });
-    const global = role === "super_admin" || role === "developer";
+    if ((role === "super_admin" || role === "developer") && authorization.profile.is_manager)
+      return NextResponse.json({ error: "Managers can't grant Super Admin or Developer access" }, { status: 403 });
+    const global = role === "super_admin" || role === "developer" || role === "manager";
     const universityId = global ? null : isUuid(body.universityId) ? body.universityId : null;
     if (!global && !universityId)
       return NextResponse.json({ error: "Pick the university for this role" }, { status: 400 });

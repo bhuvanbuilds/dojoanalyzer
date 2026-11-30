@@ -14,7 +14,7 @@ import { EMPTY_FILTERS, applyUserFilters, lastActiveLabel, presenceOf, type User
 import { Toast, type ToastMessage } from "@/components/ui/toast";
 import { Dropdown } from "@/components/ui/dropdown";
 
-type Role = "super_admin" | "developer" | "campus_manager" | "mentor" | "student";
+type Role = "super_admin" | "developer" | "manager" | "campus_manager" | "mentor" | "student";
 type UserRow = {
   email: string;
   full_name: string | null;
@@ -33,6 +33,7 @@ type Option = { id: string; name: string | null; email?: string | null };
 const labels: Record<Role, string> = {
   super_admin: "Super Admin",
   developer: "Developer",
+  manager: "Manager",
   campus_manager: "Campus Manager",
   mentor: "Mentor",
   student: "Student",
@@ -140,7 +141,7 @@ export default function UsersPage() {
           email,
           role,
           universityId:
-            role === "super_admin" || role === "developer" ? null : universityId || null,
+            role === "super_admin" || role === "developer" || role === "manager" ? null : universityId || null,
           studentId: role === "student" ? studentId || null : null,
           squadIds: role === "mentor" ? squadIds : [],
         }),
@@ -231,7 +232,7 @@ export default function UsersPage() {
               ))}
             </Dropdown>
           </label>
-          {role !== "super_admin" && role !== "developer" && (
+          {role !== "super_admin" && role !== "developer" && role !== "manager" && (
             <label className="flex flex-col gap-1.5 text-xs font-semibold text-ink-2">
               University
               <Dropdown chevron
@@ -368,7 +369,7 @@ export default function UsersPage() {
                 header: "Role",
                 width: "w-36",
                 render: (user) => (
-                  <Pill tone={user.role === "super_admin" || user.role === "developer" ? "brand" : "neutral"}>
+                  <Pill tone={user.role === "super_admin" || user.role === "developer" || user.role === "manager" ? "brand" : "neutral"}>
                     {labels[user.role]}
                   </Pill>
                 ),

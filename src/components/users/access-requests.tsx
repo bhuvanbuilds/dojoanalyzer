@@ -14,6 +14,7 @@ const GRANT_OPTIONS: Array<[string, string]> = [
   ["student", "Student"],
   ["mentor", "Mentor"],
   ["campus_manager", "Campus Manager"],
+  ["manager", "Manager"],
   ["super_admin", "Super Admin"],
 ];
 
@@ -151,7 +152,7 @@ function RequestRow({
     }
   }
 
-  const global = role === "super_admin";
+  const global = role === "super_admin" || role === "manager";
 
   return (
     <div className="grid gap-4 px-4 py-4 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">

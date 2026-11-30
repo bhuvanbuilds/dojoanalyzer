@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireSuperAdmin } from "@/lib/auth/authorization";
+import { requireAuditAccess } from "@/lib/auth/authorization";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 export async function GET() {
-  const authorization = await requireSuperAdmin();
+  const authorization = await requireAuditAccess();
   if (authorization.response) return authorization.response;
   try {
     const [logs, profiles] = await Promise.all([

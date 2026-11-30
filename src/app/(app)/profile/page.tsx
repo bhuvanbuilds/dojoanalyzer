@@ -142,7 +142,7 @@ export default function ProfilePage() {
   const photo = avatarUrlOf(user);
   const provider =
     (user.app_metadata?.provider as string | undefined) ?? "email";
-  const groups = visibleGroups(profile.role, profile.is_developer && !profile.viewing_as);
+  const groups = visibleGroups(profile.role, profile.is_developer && !profile.viewing_as, profile.is_manager);
   const rise = (index: number) =>
     reduced
       ? {}
@@ -200,7 +200,7 @@ export default function ProfilePage() {
                   {profile.full_name ?? "Unnamed user"}
                 </h1>
                 <span className="inline-flex items-center gap-1 rounded-full border border-brand-line bg-brand-soft px-2.5 py-0.5 text-[12px] font-semibold text-brand-text">
-                  <ShieldCheck size={13} /> {roleLabel(profile.role)}
+                  <ShieldCheck size={13} /> {profile.is_manager ? "Manager" : roleLabel(profile.role)}
                 </span>
               </div>
               <button
@@ -264,7 +264,7 @@ export default function ProfilePage() {
                   Your access
                 </p>
                 <p className="mt-1.5 text-[14px] leading-6 text-ink-2">
-                  {ROLE_BLURB[profile.role]}
+                  {profile.is_manager ? "Full access across every university, user and import, except audit logs." : ROLE_BLURB[profile.role]}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {groups.flatMap((group) =>

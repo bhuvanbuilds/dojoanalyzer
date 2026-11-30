@@ -117,6 +117,8 @@ export async function proxy(request: NextRequest) {
       pathname === "/developer" ||
       pathname.startsWith("/developer/") ||
       pathname.startsWith("/support/inbox");
+    // Managers have super-admin access except audit logs.
+    const auditOnly = pathname === "/audit-logs" || pathname.startsWith("/audit-logs/");
     const managerOnly =
       pathname === "/imports" ||
       pathname.startsWith("/imports/") ||
@@ -129,6 +131,7 @@ export async function proxy(request: NextRequest) {
     if (
       (developerOnly && (!currentUser.profile.is_developer || currentUser.profile.viewing_as)) ||
       (superAdminOnly && role !== "super_admin") ||
+      (auditOnly && currentUser.profile.is_manager) ||
       (managerOnly && role !== "super_admin" && role !== "campus_manager")
     ) {
       const destination = role === "student" ? "/leaderboard" : "/";
