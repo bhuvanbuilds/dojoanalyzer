@@ -125,7 +125,7 @@ const CLOSING: TutorialStep[] = [
 // ─── LeetCode (shared by every role) ─────────────────────────────────────────────
 /** Staff tools added in Nov 2026: weekly LeetCode report and editing a student's languages and accounts. */
 const staffAccounts = (prefix: string): TutorialStep[] => [
-  s(`${prefix}X1`, "/leetcode", "lc-report", "none", "Weekly LeetCode report", "Pick a week and download an Excel sheet: every student, each day marked active or inactive on LeetCode, with the days they missed listed. Students without LeetCode linked are flagged."),
+  s(`${prefix}X1`, "/leetcode", "lc-report", "none", "LeetCode activity report", "Pick any From and To dates (up to 92 days) and download an Excel sheet: every student, each day marked active or inactive on LeetCode, with activity % and the days they missed. Uses the university and squad filters. More reports live under Insights → Exports."),
   s(`${prefix}X2`, "/leetcode", "lc-tracker", "none", "Edit languages and accounts", "Open any student's profile and choose Edit languages & accounts to set their primary and secondary language, personal email, and LeetCode, GitHub, LinkedIn and CodeChef. Linking LeetCode there starts tracking at once."),
 ];
 

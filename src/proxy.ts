@@ -166,6 +166,7 @@ export const config = {
     "/targets",
     "/leetcode",
     "/leetcode/:path*",
+    "/exports",
     "/universities",
     "/universities/:path*",
     "/users",

@@ -19,6 +19,7 @@ import {
   Target,
   Dumbbell,
   Lightbulb,
+  FileDown,
   type LucideIcon,
 } from "lucide-react";
 import type { ComponentType } from "react";
@@ -176,6 +177,12 @@ export const navGroups: readonly NavGroup[] = [
         href: "/leetcode",
         label: "LeetCode",
         icon: LeetCodeNavIcon,
+        roles: STAFF,
+      },
+      {
+        href: "/exports",
+        label: "Exports",
+        icon: FileDown,
         roles: STAFF,
       },
     ],

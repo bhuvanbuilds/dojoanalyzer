@@ -114,6 +114,14 @@ export function RangeExplorer({ model, week }: { model: Model; week: number }) {
     setPage(0);
   }
 
+  // Server-built Excel in the Dojo template, for this scope and week range.
+  const dojoQuery = new URLSearchParams({ from: String(low), to: String(high) });
+  if (model.data.academicYear) dojoQuery.set("year", String(model.data.academicYear));
+  if (scopeGroup === "squad") dojoQuery.set("squad_id", scopeKey);
+  else if (scopeGroup === "university") dojoQuery.set("university_id", scopeKey);
+  else if (model.data.role === "super_admin" && model.data.universityId) dojoQuery.set("university_id", model.data.universityId);
+  const dojoReportUrl = `/api/exports/dojo?${dojoQuery}`;
+
   function exportCsv() {
     const header = [
       "Student",
@@ -366,6 +374,14 @@ export function RangeExplorer({ model, week }: { model: Model; week: number }) {
             <Download size={14} />
             Export CSV
           </button>
+          <a
+            href={dojoReportUrl}
+            title="Excel in the Dojo template: primary, secondary and other belts as of the end week, gains since the start week, for this scope"
+            className="inline-flex h-9 items-center gap-2 rounded-lg bg-ink px-3 text-[13px] font-medium text-page transition hover:-translate-y-px hover:opacity-90 active:scale-[0.97]"
+          >
+            <Download size={14} />
+            Dojo report
+          </a>
         </div>
       </div>
 

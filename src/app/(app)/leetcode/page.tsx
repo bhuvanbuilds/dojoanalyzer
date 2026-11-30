@@ -16,24 +16,17 @@ type Sort = "status" | "today" | "streak" | "total" | "name";
 const STATUS_ORDER: Record<CardStatus, number> = { pending: 0, solved: 1, missing: 2 };
 
 /** Staff view: who solved LeetCode problems today, as colour-coded cards. */
-/** "2026-W46" for a date (ISO week). */
-function isoWeek(date: Date) {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const day = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - day);
-  const start = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  const week = Math.ceil(((d.getTime() - start.getTime()) / 86_400_000 + 1) / 7);
-  return `${d.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+/** YYYY-MM-DD `delta` days from `day`. */
+function shiftDay(day: string, delta: number) {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + delta);
+  return date.toISOString().slice(0, 10);
 }
-/** Monday of an ISO week value, as YYYY-MM-DD. */
-function weekToDay(value: string) {
-  const match = /^(\d{4})-W(\d{2})$/.exec(value);
-  if (!match) return "";
-  const jan4 = new Date(Date.UTC(Number(match[1]), 0, 4));
-  const monday = new Date(jan4);
-  monday.setUTCDate(jan4.getUTCDate() - ((jan4.getUTCDay() + 6) % 7) + (Number(match[2]) - 1) * 7);
-  return monday.toISOString().slice(0, 10);
+/** Monday of the week containing `day`. */
+function mondayOf(day: string) {
+  return shiftDay(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
 }
+const REPORT_MAX_DAYS = 92;
 
 export default function LeetCodeTrackerPage() {
   const cachedProfile = useCachedProfile();
@@ -54,8 +47,9 @@ export default function LeetCodeTrackerPage() {
   const [today] = useState(() => istDay());
   const [universities, setUniversities] = useState<University[]>([]);
   const [universityId, setUniversityId] = useState("");
-  // <input type="week"> value, e.g. "2026-W46"; defaults to this week.
-  const [reportWeek, setReportWeek] = useState(() => isoWeek(new Date()));
+  // Activity report range: any days (up to REPORT_MAX_DAYS); defaults to this week so far.
+  const [reportFrom, setReportFrom] = useState(() => mondayOf(istDay()));
+  const [reportTo, setReportTo] = useState(() => istDay());
   const [cards, setCards] = useState<LeetCodeCard[] | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState("");
@@ -75,7 +69,6 @@ export default function LeetCodeTrackerPage() {
         if (!active) return;
         const list = result.universities ?? [];
         setUniversities(list);
-        setUniversityId((current) => current || list[0]?.id || "");
       })
       .catch(() => undefined);
     return () => {
@@ -85,9 +78,10 @@ export default function LeetCodeTrackerPage() {
 
   const load = useCallback(
     (sync: boolean): Promise<void> => {
-      if (!profileReady || (isSuperAdmin && !universityId)) return Promise.resolve();
+      if (!profileReady) return Promise.resolve();
       const query = new URLSearchParams();
-      if (isSuperAdmin) query.set("university_id", universityId);
+      // Super admins see every university unless they pick one.
+      if (isSuperAdmin && universityId) query.set("university_id", universityId);
       if (sync) query.set("sync", "1");
       return fetch(`/api/leetcode?${query}`, { cache: "no-store" })
         .then(async (response) => {
@@ -141,6 +135,10 @@ export default function LeetCodeTrackerPage() {
     };
     return list.sort(sorters[sort]);
   }, [cards, search, squad, status, sort]);
+
+  const reportDays =
+    reportFrom && reportTo ? Math.round((Date.parse(`${reportTo}T00:00:00Z`) - Date.parse(`${reportFrom}T00:00:00Z`)) / 86_400_000) + 1 : 0;
+  const reportTooLong = reportDays > REPORT_MAX_DAYS || reportDays < 1;
 
   const counts = useMemo(() => {
     const all = cards ?? [];
@@ -207,6 +205,7 @@ export default function LeetCodeTrackerPage() {
                   }}
                   className="h-9 min-w-[160px] rounded-lg border border-line-strong bg-surface px-3 text-[13px]"
                 >
+                  <option value="">All universities</option>
                   {universities.map((university) => (
                     <option key={university.id} value={university.id}>
                       {university.name}
@@ -233,24 +232,43 @@ export default function LeetCodeTrackerPage() {
               >
                 <Upload size={14} /> Import usernames
               </button>
-              <span data-tour="lc-report" className="inline-flex items-center gap-2">
-              <input
-                type="week"
-                aria-label="Report week"
-                value={reportWeek}
-                onChange={(event) => setReportWeek(event.target.value)}
-                className="h-9 rounded-lg border border-line-strong bg-surface px-2 text-[13px] text-ink-2"
-              />
-              <a
-                href={`/api/leetcode/report?${new URLSearchParams({
-                  week: weekToDay(reportWeek),
-                  ...(isSuperAdmin && universityId ? { university_id: universityId } : {}),
-                })}`}
-                title="Who was active on LeetCode on each day of that week"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-medium text-ink-2 hover:text-ink"
-              >
-                <Download size={14} /> Weekly report
-              </a>
+              <span data-tour="lc-report" className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-line-strong bg-surface py-0.5 pl-2 pr-0.5">
+                <span className="text-[12px] font-medium text-muted">Report</span>
+                <input
+                  type="date"
+                  aria-label="Report from"
+                  value={reportFrom}
+                  max={reportTo || today}
+                  onChange={(event) => setReportFrom(event.target.value)}
+                  className="h-8 rounded-md bg-transparent px-1 text-[13px] text-ink-2 hover:bg-sunken"
+                />
+                <span className="text-[12px] text-faint">to</span>
+                <input
+                  type="date"
+                  aria-label="Report to"
+                  value={reportTo}
+                  min={reportFrom}
+                  onChange={(event) => setReportTo(event.target.value)}
+                  className="h-8 rounded-md bg-transparent px-1 text-[13px] text-ink-2 hover:bg-sunken"
+                />
+                {reportTooLong || !reportFrom || !reportTo ? (
+                  <span className="px-2 text-[12px] font-medium text-[#ef3837]">
+                    {reportTooLong ? `Max ${REPORT_MAX_DAYS} days` : "Pick dates"}
+                  </span>
+                ) : (
+                  <a
+                    href={`/api/leetcode/report?${new URLSearchParams({
+                      from: reportFrom,
+                      to: reportTo,
+                      ...(isSuperAdmin && universityId ? { university_id: universityId } : {}),
+                      ...(squad !== "all" ? { squad } : {}),
+                    })}`}
+                    title="Excel: who was active on LeetCode on each day of this range (uses the university and squad filters)"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md bg-ink px-2.5 text-[12.5px] font-semibold text-page transition hover:opacity-90 active:scale-[0.97]"
+                  >
+                    <Download size={13} /> Excel
+                  </a>
+                )}
               </span>
               <button
                 type="button"
